@@ -1,0 +1,18 @@
+import os
+import pandas as pd
+
+os.makedirs("results", exist_ok=True)
+
+hasil_prediksi = pd.DataFrame({
+    "Label_Aktual": y,
+    "Prediksi_Gaussian_Process": pred_gp,
+    "Prediksi_Nearest_Centroid": pred_nc
+})
+
+hasil_prediksi.to_csv(
+    "results/hasil_prediksi.csv",
+    index=False
+)
+
+print("File hasil_prediksi.csv berhasil dibuat!")
+display(hasil_prediksi)
