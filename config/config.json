@@ -1,0 +1,58 @@
+
+{
+  "bobot_w": 0.5,
+  "catatan": "Nilai cf_pakar merupakan draf contoh dan harus divalidasi oleh pakar atau penyuluh perikanan.",
+  "aturan": [
+    {
+      "id": "R1",
+      "jika": [
+        ["pemutihan", ">=", 3]
+      ],
+      "maka": "Tinggi",
+      "cf_pakar": 0.8
+    },
+    {
+      "id": "R2",
+      "jika": [
+        ["lunak_patah", ">=", 2]
+      ],
+      "maka": "Tinggi",
+      "cf_pakar": 0.7
+    },
+    {
+      "id": "R3",
+      "jika": [
+        ["musim", "==", "hujan"],
+        ["air_keruh", "==", true]
+      ],
+      "maka": "lingkungan_rawan",
+      "cf_pakar": 0.6
+    },
+    {
+      "id": "R4",
+      "jika": [
+        ["lingkungan_rawan", "==", true],
+        ["pemutihan", ">=", 1]
+      ],
+      "maka": "Sedang",
+      "cf_pakar": 0.65
+    },
+    {
+      "id": "R5",
+      "jika": [
+        ["kedalaman_cm", ">=", 200]
+      ],
+      "maka": "Tinggi",
+      "cf_pakar": 0.6
+    },
+    {
+      "id": "R6",
+      "jika": [
+        ["pemutihan", "==", 0],
+        ["lunak_patah", "==", 0]
+      ],
+      "maka": "Rendah",
+      "cf_pakar": 0.7
+    }
+  ]
+}
