@@ -1,0 +1,5 @@
+Model,Akurasi,F1_Makro
+Gaussian Process,0.556,0.556
+Nearest Centroid,0.667,0.657
+Aturan CF saja,0.333,0.333
+Hibrida GP + CF,0.556,0.556
