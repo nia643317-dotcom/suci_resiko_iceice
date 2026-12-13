@@ -1,58 +1,83 @@
-
 {
-  "bobot_w": 0.5,
-  "catatan": "Nilai cf_pakar merupakan draf contoh dan harus divalidasi oleh pakar atau penyuluh perikanan.",
-  "aturan": [
+  "fusion_weight_w": 0.5,
+  "default_user_cf": 1.0,
+  "rules": [
     {
       "id": "R1",
-      "jika": [
-        ["pemutihan", ">=", 3]
+      "conditions": [
+        { "fact": "pemutihan", "op": ">=", "value": 3 }
       ],
-      "maka": "Tinggi",
-      "cf_pakar": 0.8
+      "logic": "AND",
+      "then": { "type": "risk", "value": "Tinggi" },
+      "cf_expert": 0.80
     },
     {
       "id": "R2",
-      "jika": [
-        ["lunak_patah", ">=", 2]
+      "conditions": [
+        { "fact": "lunak_atau_patah", "op": ">=", "value": 2 }
       ],
-      "maka": "Tinggi",
-      "cf_pakar": 0.7
+      "logic": "AND",
+      "then": { "type": "risk", "value": "Tinggi" },
+      "cf_expert": 0.70
     },
     {
       "id": "R3",
-      "jika": [
-        ["musim", "==", "hujan"],
-        ["air_keruh", "==", true]
+      "conditions": [
+        { "fact": "musim", "op": "==", "value": "hujan" },
+        { "fact": "air_keruh", "op": "==", "value": true }
       ],
-      "maka": "lingkungan_rawan",
-      "cf_pakar": 0.6
+      "logic": "AND",
+      "then": { "type": "intermediate", "value": "lingkungan_rawan" },
+      "cf_expert": 0.60
     },
     {
       "id": "R4",
-      "jika": [
-        ["lingkungan_rawan", "==", true],
-        ["pemutihan", ">=", 1]
+      "conditions": [
+        { "fact": "lingkungan_rawan", "op": "==", "value": true },
+        { "fact": "pemutihan", "op": ">=", "value": 1 }
       ],
-      "maka": "Sedang",
-      "cf_pakar": 0.65
+      "logic": "AND",
+      "then": { "type": "risk", "value": "Sedang" },
+      "cf_expert": 0.65
     },
     {
       "id": "R5",
-      "jika": [
-        ["kedalaman_cm", ">=", 200]
+      "conditions": [
+        { "fact": "kedalaman_cm", "op": ">=", "value": 200 }
       ],
-      "maka": "Tinggi",
-      "cf_pakar": 0.6
+      "logic": "AND",
+      "then": { "type": "risk", "value": "Tinggi" },
+      "cf_expert": 0.60
     },
     {
       "id": "R6",
-      "jika": [
-        ["pemutihan", "==", 0],
-        ["lunak_patah", "==", 0]
+      "conditions": [
+        { "fact": "pemutihan", "op": "==", "value": 0 },
+        { "fact": "lunak_atau_patah", "op": "==", "value": 0 }
       ],
-      "maka": "Rendah",
-      "cf_pakar": 0.7
+      "logic": "AND",
+      "then": { "type": "risk", "value": "Rendah" },
+      "cf_expert": 0.70
+    },
+    {
+      "id": "R7",
+      "conditions": [
+        { "fact": "lingkungan_rawan", "op": "==", "value": true },
+        { "fact": "lunak_atau_patah", "op": "==", "value": 1 }
+      ],
+      "logic": "AND",
+      "then": { "type": "risk", "value": "Sedang" },
+      "cf_expert": 0.60
+    },
+    {
+      "id": "R8",
+      "conditions": [
+        { "fact": "pemutihan", "op": "==", "value": 1 },
+        { "fact": "lunak_atau_patah", "op": "==", "value": 0 }
+      ],
+      "logic": "AND",
+      "then": { "type": "risk", "value": "Sedang" },
+      "cf_expert": 0.55
     }
   ]
 }
