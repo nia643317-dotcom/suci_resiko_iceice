@@ -121,8 +121,6 @@ Saya menggunakan Claude (Anthropic) sebagai alat bantu untuk: mencari dan memeri
 
 Saya menjalankan notebook di Google Colab sendiri, membuat gambar confusion matrix dari hasil notebook, serta mengunggah dan menata repositori ini. Saya bertanggung jawab atas seluruh isi repositori ini, dan hasil yang dilaporkan adalah hasil dari kode di notebook.
 
-Saya menjalankan notebook di Google Colab sendiri dan [mencocokkan angka data dengan artikel sumber]. Saya bertanggung jawab atas seluruh isi repositori ini, dan hasil yang dilaporkan adalah hasil dari kode di notebook.
-
 ## 11. Rujukan utama
 - Safia, W. O. (2021). Pengaruh kedalaman penanaman rumput laut *Eucheuma cottonii* dengan metode rakit gantung (RATU) terhadap prevalensi serangan penyakit ice-ice. *Aquamarine, 8*(1), 20–26. https://doi.org/10.55340/aqmj.v8i1.414
 - Muliyadi. (2023). Kajian kualitas air terhadap pertumbuhan rumput laut *Eucheuma cottonii*: Studi kasus di Desa Tapi-Tapi, Kecamatan Marobo, Sulawesi Tenggara. *Jurnal Perikanan, 13*(3), 682–689. https://doi.org/10.29303/jp.v13i3.605
