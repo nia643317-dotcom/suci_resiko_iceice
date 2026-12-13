@@ -98,11 +98,23 @@ Aturan, nilai `cf_pakar`, dan bobot `bobot_w` ada di `CONFIG` (sel "Forward chai
 - **SDGs:** SDG 14 (Ekosistem Lautan) dan SDG 8 (Pekerjaan Layak dan Pertumbuhan Ekonomi).
 
 ## 9. Keterbatasan
-- Hanya 9 baris data rata-rata dari satu lokasi; tidak mewakili seluruh Sulawesi Tenggara.
-- Tidak ada data gejala visual pada data bawaan, sehingga aturan Certainty Factor belum teruji pada data lapangan.
-- Nilai `cf_pakar` adalah draf contoh dan belum divalidasi pakar atau penyuluh perikanan.
-- Label risiko berasal dari asumsi kuantil, bukan standar baku.
-- [Tambahkan keterbatasan lain bila ada, mis. data survei Wakatobi belum tersedia.]
+**Data**
+- Data model hanya **9 baris rata-rata** (3 kelompok × 3 kedalaman) dari **satu lokasi** (Doda Bahari, Buton Tengah; Safia, 2021) selama 45 hari. Bulan pengamatan tidak dinyatakan di artikel sumber. Hasil tidak mewakili seluruh Sulawesi Tenggara.
+- Setiap baris adalah rata-rata, bukan pengamatan individu. Tiga kelompok pada kedalaman yang sama berbagi nilai kualitas air yang sama, sehingga fitur hanya memiliki **3 kombinasi nilai unik** dan model pada dasarnya hanya membaca kedalaman.
+- Tidak ada data gejala visual (pemutihan, thallus lunak atau patah), tidak ada data survei lapangan, dan tidak ada data intensitas ice-ice untuk Sulawesi Tenggara. Data kualitas air Tapi-Tapi dan Sampolawa tidak memiliki label penyakit, sehingga tidak dapat dipasangkan untuk klasifikasi.
+- Data intensitas (Sulamu, NTT) dan data pembanding Sibutu (Filipina) berasal dari luar Sulawesi Tenggara dan hanya berupa rentang, bukan data per pengamatan.
+
+**Label dan aturan pakar**
+- Label Rendah/Sedang/Tinggi berasal dari **asumsi kuantil** prevalensi (tiga kelas sama banyak), bukan standar baku. Kelas bersifat relatif terhadap data: seluruh prevalensi hanya 6,27% sampai 10,89%.
+- Nilai `cf_pakar` dan enam aturan pada `config/config.json` adalah **draf contoh** dan belum divalidasi pakar atau penyuluh perikanan.
+- Aturan R5 (kedalaman ≥ 200 cm) berasal dari temuan pada data yang sama, sehingga evaluasi aturan dan model hibrida bersifat **ilustratif**. Aturan CF lainnya belum teruji karena data bawaan tidak memuat gejala.
+
+**Evaluasi**
+- Validasi *leave-one-group-out* hanya memiliki 3 lipatan. Akurasi Gaussian Process (0,556) dan Nearest Centroid (0,667) berbeda satu sampel dari sembilan, sehingga selisihnya **tidak bermakna secara statistik** dan tidak boleh dibaca sebagai satu model lebih baik.
+- Model hibrida (0,556) tidak lebih baik daripada Gaussian Process saja, dan aturan saja hanya mencakup 33% baris.
+
+**Penggunaan**
+- Sistem ini adalah prototipe akademik. Hasilnya tidak boleh dipakai sebagai satu-satunya dasar keputusan budidaya, dan keputusan akhir tetap pada pembudidaya atau penyuluh perikanan.
 
 ## 10. Pernyataan penggunaan AI
 Saya menggunakan Claude (Anthropic) sebagai alat bantu untuk: mencari dan memeriksa sumber literatur dan data, menyusun templat dataset, menyusun kerangka draf paper dan daftar pustaka, menulis kerangka kode notebook, dan menyusun README ini.
