@@ -1,8 +1,8 @@
-
-streamlit
-pandas
 numpy
+pandas
 scikit-learn
+matplotlib
+ipywidgets
+streamlit>=1.50.0
 plotly
-joblib
 openpyxl
