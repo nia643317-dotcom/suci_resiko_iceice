@@ -105,7 +105,9 @@ Aturan, nilai `cf_pakar`, dan bobot `bobot_w` ada di `CONFIG` (sel "Forward chai
 - [Tambahkan keterbatasan lain bila ada, mis. data survei Wakatobi belum tersedia.]
 
 ## 10. Pernyataan penggunaan AI
-Saya menggunakan Claude (Anthropic) sebagai alat bantu untuk: mencari dan membantu memeriksa sumber literatur dan data, menyusun templat dataset, menyusun kerangka draf paper dan daftar pustaka, menulis kerangka kode notebook, dan menyusun README ini. [Sesuaikan dengan penggunaan AI Anda yang sebenarnya.]
+Saya menggunakan Claude (Anthropic) sebagai alat bantu untuk: mencari dan memeriksa sumber literatur dan data, menyusun templat dataset, menyusun kerangka draf paper dan daftar pustaka, menulis kerangka kode notebook, dan menyusun README ini.
+
+Saya menjalankan notebook di Google Colab sendiri, membuat gambar confusion matrix dari hasil notebook, serta mengunggah dan menata repositori ini. Saya bertanggung jawab atas seluruh isi repositori ini, dan hasil yang dilaporkan adalah hasil dari kode di notebook.
 
 Saya menjalankan notebook di Google Colab sendiri dan [mencocokkan angka data dengan artikel sumber]. Saya bertanggung jawab atas seluruh isi repositori ini, dan hasil yang dilaporkan adalah hasil dari kode di notebook.
 
