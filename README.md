@@ -44,10 +44,10 @@ suci_resiko_iceice/
 │   ├── 4_Dataset_Kondisi_Budidaya.xlsx
 │   └── 5_Dataset_Terintegrasi.xlsx
 ├── results/                               # keluaran evaluasi
-│   ├── hasil_evaluasi.csv
-│   ├── hasil_prediksi.csv
-│   └── confusion_matrix.png
-└── docs/                                  # draf paper dan poster
+    ├── hasil_evaluasi.csv
+    ├── hasil_prediksi.csv
+    └── confusion_matrix.png
+
 ```
 
 ## 4. Alur sistem
