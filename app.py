@@ -14,36 +14,22 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-import joblib
+from sklearn.gaussian_process import GaussianProcessClassifier
+from sklearn.gaussian_process.kernels import RBF
+from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_score, recall_score
+from sklearn.model_selection import LeaveOneGroupOut
+from sklearn.neighbors import NearestCentroid
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 warnings.filterwarnings("ignore")
 st.set_page_config(page_title="Risiko Ice-Ice Rumput Laut Sultra", page_icon="🌊", layout="wide")
 
 CLASSES = ["Rendah", "Sedang", "Tinggi"]
 WARNA = {"Rendah": "#2e9e6b", "Sedang": "#e0a526", "Tinggi": "#d64545"}
+FITUR = ["Kedalaman_cm", "Arus_cm_s", "Nitrat_ppm", "Fosfat_ppm"]
 BASE = Path(__file__).parent
 REPO = "https://github.com/nia643317-dotcom/suci_resiko_iceice"
-MODEL_PATH = BASE / "models" / "model_bundle.joblib"
-EVALUATION_PATH = BASE / "models" / "evaluasi_colab.json"
-DATA_PATH = BASE / "data" / "dataset_model.csv"
-
-@st.cache_resource
-def muat_artifact():
-    if not MODEL_PATH.exists():
-        raise FileNotFoundError(
-            "Model hasil pelatihan Google Colab tidak ditemukan. "
-            "Pastikan models/model_bundle.joblib sudah diunggah ke GitHub."
-        )
-    return joblib.load(MODEL_PATH)
-
-try:
-    MODEL_BUNDLE = muat_artifact()
-except Exception as e:
-    st.error(f"Gagal memuat model hasil Colab: {e}")
-    st.stop()
-
-FITUR = MODEL_BUNDLE["fitur"]
-CLASSES = MODEL_BUNDLE.get("classes", ["Rendah", "Sedang", "Tinggi"])
 
 # ------------------------------------------------------------
 # Gaya tampilan
@@ -83,20 +69,22 @@ def badge(kelas):
 # ------------------------------------------------------------
 @st.cache_data
 def muat_data():
-    if not DATA_PATH.exists():
-        raise FileNotFoundError(
-            "Dataset hasil notebook Colab tidak ditemukan. "
-            "Pastikan data/dataset_model.csv sudah diunggah ke GitHub."
-        )
-    df = pd.read_csv(DATA_PATH)
-    if "Label" not in df.columns:
-        raise ValueError("Kolom Label tidak ditemukan pada dataset hasil ekspor Colab.")
-    if not set(FITUR).issubset(df.columns):
-        raise ValueError(f"Kolom fitur pada dataset tidak sesuai dengan model: {FITUR}")
-    if "Prevalensi_persen" in df.columns:
-        q1, q2 = np.percentile(df["Prevalensi_persen"].dropna(), [100 / 3, 200 / 3])
-    else:
-        q1, q2 = 0.0, 0.0
+    kolom = ["Kelompok", "Perlakuan", "Kedalaman_cm", "Prevalensi_persen", "Arus_cm_s", "Nitrat_ppm", "Fosfat_ppm"]
+    baris = [
+        ("I", "A", 50, 6.266, 20.98, 0.0398, 0.0041),
+        ("I", "B", 100, 7.460, 24.01, 0.0330, 0.0039),
+        ("I", "C", 200, 8.943, 28.94, 0.0319, 0.0037),
+        ("II", "A", 50, 7.166, 20.98, 0.0398, 0.0041),
+        ("II", "B", 100, 8.352, 24.01, 0.0330, 0.0039),
+        ("II", "C", 200, 9.518, 28.94, 0.0319, 0.0037),
+        ("III", "A", 50, 8.127, 20.98, 0.0398, 0.0041),
+        ("III", "B", 100, 8.521, 24.01, 0.0330, 0.0039),
+        ("III", "C", 200, 10.894, 28.94, 0.0319, 0.0037),
+    ]
+    df = pd.DataFrame(baris, columns=kolom)
+    q1, q2 = np.percentile(df["Prevalensi_persen"], [100 / 3, 200 / 3])
+    df["Label"] = np.where(df["Prevalensi_persen"] <= q1, "Rendah",
+                           np.where(df["Prevalensi_persen"] <= q2, "Sedang", "Tinggi"))
     return df, float(q1), float(q2)
 
 
@@ -189,6 +177,11 @@ def fusi(s_cf, p_gp, w):
     return np.where(ada, w * s_cf + (1 - w) * p_gp, p_gp)
 
 
+def buat_model(nama):
+    clf = GaussianProcessClassifier(kernel=1.0 * RBF(1.0), random_state=0) if nama == "GP" else NearestCentroid()
+    return make_pipeline(StandardScaler(), clf)
+
+
 def proba_ke_kelas(model, Xn):
     P = np.zeros((len(Xn), len(CLASSES)))
     pr = model.predict_proba(Xn)
@@ -197,30 +190,90 @@ def proba_ke_kelas(model, Xn):
     return P
 
 
-@st.cache_data
-def evaluasi_colab():
-    if not EVALUATION_PATH.exists():
-        raise FileNotFoundError(
-            "Ringkasan evaluasi Colab tidak ditemukan. "
-            "Pastikan models/evaluasi_colab.json sudah diunggah ke GitHub."
-        )
-    with open(EVALUATION_PATH, encoding="utf-8") as f:
-        payload = json.load(f)
+def metrik(y_true, y_pred):
     return {
-        "tabel": pd.DataFrame.from_dict(payload["tabel"], orient="index"),
-        "cm_gp": np.array(payload["cm_gp"]),
-        "cm_nc": np.array(payload["cm_nc"]),
-        "w_terpilih": payload["w_terpilih"],
-        "prediksi": pd.DataFrame(payload["prediksi"]),
-        "cakupan": float(payload["cakupan"]),
-        "catatan": payload.get("catatan", ""),
+        "Akurasi": accuracy_score(y_true, y_pred),
+        "Presisi": precision_score(y_true, y_pred, labels=CLASSES, average="macro", zero_division=0),
+        "Recall": recall_score(y_true, y_pred, labels=CLASSES, average="macro", zero_division=0),
+        "F1 makro": f1_score(y_true, y_pred, labels=CLASSES, average="macro", zero_division=0),
+    }
+
+
+# ------------------------------------------------------------
+# Evaluasi leave-one-group-out (di-cache; berubah bila konfigurasi berubah)
+# ------------------------------------------------------------
+@st.cache_data(show_spinner="Menghitung evaluasi model...")
+def evaluasi(config_str):
+    config = json.loads(config_str)
+    df, _, _ = muat_data()
+    X = df[FITUR].astype(float).values
+    y = df["Label"].values
+    groups = df["Kelompok"].values
+    cv = LeaveOneGroupOut()
+
+    S_cf = np.array([forward_chaining({"kedalaman_cm": r}, config)[0] for r in df["Kedalaman_cm"]])
+    P_gp = np.zeros((len(y), 3))
+    pred_nc = np.empty(len(y), dtype=object)
+    for tr, te in cv.split(X, y, groups):
+        gp = buat_model("GP").fit(X[tr], y[tr])
+        P_gp[te] = proba_ke_kelas(gp, X[te])
+        pred_nc[te] = buat_model("NC").fit(X[tr], y[tr]).predict(X[te])
+    pred_gp = np.array(CLASSES)[P_gp.argmax(1)]
+
+    w_grid = np.round(np.linspace(0, 1, 11), 2)
+
+    def pilih_w(idx_tr):
+        Pin = np.zeros((len(idx_tr), 3))
+        for itr, ite in LeaveOneGroupOut().split(idx_tr, groups=groups[idx_tr]):
+            m = buat_model("GP").fit(X[idx_tr][itr], y[idx_tr][itr])
+            Pin[ite] = proba_ke_kelas(m, X[idx_tr][ite])
+        terbaik = None
+        for w in w_grid:
+            S = fusi(S_cf[idx_tr], Pin, w)
+            acc = (np.array(CLASSES)[S.argmax(1)] == y[idx_tr]).mean()
+            kunci = (acc, -abs(w - 0.5))
+            if terbaik is None or kunci > terbaik[0]:
+                terbaik = (kunci, w)
+        return terbaik[1]
+
+    pred_hib = np.empty(len(y), dtype=object)
+    w_terpilih = []
+    for tr, te in cv.split(X, y, groups):
+        w = pilih_w(tr)
+        w_terpilih.append(float(w))
+        gp = buat_model("GP").fit(X[tr], y[tr])
+        S = fusi(S_cf[te], proba_ke_kelas(gp, X[te]), w)
+        pred_hib[te] = np.array(CLASSES)[S.argmax(1)]
+
+    ada_aturan = S_cf.max(1) > 0
+    pred_aturan = np.where(ada_aturan, np.array(CLASSES)[S_cf.argmax(1)], "Tidak terklasifikasi")
+
+    tabel = pd.DataFrame({
+        "Gaussian Process": metrik(y, pred_gp),
+        "Nearest Centroid": metrik(y, pred_nc),
+        "Aturan CF saja": metrik(y, pred_aturan),
+        "Hibrida (GP + CF)": metrik(y, pred_hib),
+    }).T
+    tabel["Cakupan"] = [1.0, 1.0, float(ada_aturan.mean()), 1.0]
+    return {
+        "tabel": tabel.round(3),
+        "cm_gp": confusion_matrix(y, pred_gp, labels=CLASSES),
+        "cm_nc": confusion_matrix(y, pred_nc, labels=CLASSES),
+        "w_terpilih": w_terpilih,
+        "prediksi": pd.DataFrame({
+            "Kelompok": df["Kelompok"], "Kedalaman (cm)": df["Kedalaman_cm"], "Aktual": y,
+            "GP": pred_gp, "NC": pred_nc, "Aturan": pred_aturan, "Hibrida": pred_hib,
+        }),
+        "cakupan": float(ada_aturan.mean()),
     }
 
 
 @st.cache_resource
 def model_penuh():
-    # Pipeline sudah dilatih di Google Colab; Streamlit hanya memuat model.
-    return MODEL_BUNDLE["gp"], MODEL_BUNDLE["nc"], MODEL_BUNDLE["rata"]
+    df, _, _ = muat_data()
+    X = df[FITUR].astype(float).values
+    y = df["Label"].values
+    return buat_model("GP").fit(X, y), buat_model("NC").fit(X, y), dict(zip(FITUR, X.mean(0)))
 
 
 def prediksi(masukan, fakta, config):
@@ -246,7 +299,7 @@ def prediksi(masukan, fakta, config):
 cfg = st.session_state.config
 with st.sidebar:
     st.markdown("### ⚙️ Pengaturan sistem")
-    st.caption("Bobot dan nilai CF memengaruhi prediksi baru. Metrik evaluasi tetap mengikuti hasil notebook Colab.")
+    st.caption("Ubah bobot dan nilai CF, lalu lihat dampaknya di semua tab.")
     cfg["bobot_w"] = st.slider("Bobot aturan (w)", 0.0, 1.0, float(cfg["bobot_w"]), 0.05, key="w_slider",
                                help="S = w·S_CF + (1 − w)·P_GP")
     with st.expander("Nilai CF pakar (draf)", expanded=False):
@@ -261,12 +314,12 @@ with st.sidebar:
     c2.download_button("Unduh", json.dumps(cfg, indent=2, ensure_ascii=False), "config.json",
                        "application/json", width="stretch")
     st.divider()
-    st.caption(f"Model dari Google Colab · {MODEL_BUNDLE.get('jumlah_data', '?')} baris data")
     st.caption("Prototipe akademik · UAS Kecerdasan Buatan · UHO")
     st.markdown(f"[Repositori GitHub]({REPO})")
 
+CONFIG_STR = json.dumps(cfg, sort_keys=True)
 df, q1, q2 = muat_data()
-EV = evaluasi_colab()
+EV = evaluasi(CONFIG_STR)
 
 # ------------------------------------------------------------
 # Header
@@ -289,7 +342,7 @@ tab_ring, tab_data, tab_model, tab_aturan, tab_pred, tab_sumber = st.tabs(
 with tab_ring:
     k1, k2, k3, k4 = st.columns(4)
     k1.markdown(kartu(len(df), "baris data (rata-rata)"), unsafe_allow_html=True)
-    k2.markdown(kartu(len(df[FITUR].drop_duplicates()), "kombinasi fitur unik"), unsafe_allow_html=True)
+    k2.markdown(kartu(df["Kedalaman_cm"].nunique(), "kombinasi fitur unik"), unsafe_allow_html=True)
     k3.markdown(kartu(f'{EV["tabel"].loc["Nearest Centroid", "Akurasi"]:.3f}', "akurasi Nearest Centroid"), unsafe_allow_html=True)
     k4.markdown(kartu(f'{EV["cakupan"] * 100:.0f}%', "cakupan aturan CF"), unsafe_allow_html=True)
     st.write("")
@@ -322,12 +375,9 @@ with tab_ring:
 with tab_data:
     st.subheader("Data prevalensi ice-ice (Safia, 2021)")
     f1c, f2c = st.columns(2)
-    kel_opsi = sorted(df["Kelompok"].dropna().astype(str).unique().tolist()) if "Kelompok" in df.columns else []
-    kel = f1c.multiselect("Kelompok lokasi", kel_opsi, default=kel_opsi)
+    kel = f1c.multiselect("Kelompok lokasi", ["I", "II", "III"], default=["I", "II", "III"])
     lab = f2c.multiselect("Label risiko", CLASSES, default=CLASSES)
-    dv = df[df["Label"].isin(lab)]
-    if "Kelompok" in dv.columns and kel_opsi:
-        dv = dv[dv["Kelompok"].astype(str).isin(kel)]
+    dv = df[df["Kelompok"].isin(kel) & df["Label"].isin(lab)]
     st.dataframe(
         dv.rename(columns={"Kedalaman_cm": "Kedalaman (cm)", "Prevalensi_persen": "Prevalensi (%)",
                            "Arus_cm_s": "Arus (cm/s)", "Nitrat_ppm": "Nitrat (ppm)", "Fosfat_ppm": "Fosfat (ppm)"}),
@@ -380,10 +430,8 @@ with tab_data:
 
 # ========================= MODEL & EVALUASI ========================
 with tab_model:
-    st.subheader("Hasil validasi dari Google Colab")
-    st.caption("Metrik dimuat dari models/evaluasi_colab.json. Streamlit tidak melatih ulang model.")
-    if EV.get("catatan"):
-        st.info(EV["catatan"])
+    st.subheader("Hasil validasi leave-one-group-out")
+    st.caption("Satu kelompok lokasi ditahan sebagai data uji (3 lipatan). Bobot w dipilih dari data latih saja.")
     st.dataframe(
         EV["tabel"].reset_index().rename(columns={"index": "Model"}),
         width="stretch", hide_index=True,
